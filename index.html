@@ -1,1 +1,705 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ギャンブル禁止カウント（競馬を除く） with グリグリ</title>
+    <style>
+        :root {
+            --primary-color: #2b5c8f;
+            --primary-light: #e8f1f9;
+            --accent-color: #ff6b81;
+            --gold-color: #f39c12;
+            --bg-color: #f7f9fc;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --text-muted: #7f8c8d;
+        }
 
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2b5c8f 100%);
+            color: white;
+            padding: 20px 16px;
+            text-align: center;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        header .subtitle {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 3px 12px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+
+        /* グリグリセクション */
+        .character-section {
+            padding: 20px 16px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* 吹き出し */
+        .speech-bubble {
+            position: relative;
+            background: #fff0f3;
+            border: 2px solid var(--accent-color);
+            border-radius: 18px;
+            padding: 14px 18px;
+            width: 90%;
+            max-width: 380px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(255, 107, 129, 0.12);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            font-weight: 600;
+            color: #d63031;
+            text-align: center;
+            animation: floatBubble 3s ease-in-out infinite alternate;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #fff0f3 transparent;
+            display: block;
+            width: 0;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 11px 11px 0;
+            border-style: solid;
+            border-color: var(--accent-color) transparent;
+            display: block;
+            width: 0;
+            z-index: -1;
+        }
+
+        @keyframes floatBubble {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-4px); }
+        }
+
+        /* イラスト表示 */
+        .image-container {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 5px solid white;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .image-container:hover {
+            transform: scale(1.03);
+        }
+
+        .image-container:active {
+            transform: scale(0.97);
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .tap-hint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            background: #f1f2f6;
+            padding: 3px 10px;
+            border-radius: 10px;
+            animation: pulseHint 2s infinite;
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        /* 称号表示 */
+        .rank-badge {
+            background: linear-gradient(45deg, #f39c12, #f1c40f);
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 5px 16px;
+            border-radius: 20px;
+            margin-top: 10px;
+            box-shadow: 0 2px 8px rgba(243, 156, 18, 0.3);
+            display: inline-block;
+        }
+
+        /* カウンター表示 */
+        .timer-section {
+            background: #fafbfc;
+            border-top: 1px solid #edf2f7;
+            border-bottom: 1px solid #edf2f7;
+            padding: 24px 16px;
+            text-align: center;
+        }
+
+        .timer-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .timer-display {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .time-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            min-width: 68px;
+            padding: 10px 4px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+        }
+
+        .time-num {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #2c3e50;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .time-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            font-weight: bold;
+        }
+
+        /* 最高記録 */
+        .best-record {
+            font-size: 0.8rem;
+            color: #27ae60;
+            background: #e8f8f0;
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        /* ボタン・操作エリア */
+        .controls-section {
+            padding: 20px 24px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 14px;
+            padding: 14px 20px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-sos {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6b81 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
+        }
+
+        .btn-sos:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 6px rgba(255, 71, 87, 0.2);
+        }
+
+        .btn-sub-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-secondary {
+            background: #f1f2f6;
+            color: #4b5563;
+            font-size: 0.85rem;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: #e4e7eb;
+        }
+
+        /* 設定モーダル */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 380px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: modalUp 0.25s ease-out;
+        }
+
+        @keyframes modalUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-color);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            background: #f1f2f6;
+            color: #57606f;
+        }
+
+        .btn-save {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* 紙吹雪エフェクト用 */
+        .confetti {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #ff6b81;
+            border-radius: 50%;
+            animation: fall 3s linear infinite;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>ギャンブル禁止カウント</h1>
+            <div class="subtitle">※競馬を除く・競輪競艇やめよう！</div>
+        </header>
+
+        <section class="character-section">
+            <!-- 吹き出し -->
+            <div class="speech-bubble" id="speech-bubble">
+                競輪も競艇も我慢して本当にえらいにゃ！今日もこの調子で頑張るにゃ♪
+            </div>
+
+            <!-- イラスト（ber.JPG） -->
+            <div class="image-container" id="guriguri-tap-area" onclick="triggerTapTalk()">
+                <img src="ber.JPG" alt="グリグリ" onerror="this.onerror=null; this.src='https://placehold.co/400x400/2b5c8f/ffffff?text=ber.JPG';">
+            </div>
+            <div class="tap-hint">タップでグリグリがおしゃべりするにゃ！</div>
+
+            <!-- 称号 -->
+            <div class="rank-badge" id="rank-badge">
+                見習い禁ギャンブラーだにゃ！
+            </div>
+        </section>
+
+        <!-- タイマー表示 -->
+        <section class="timer-section">
+            <div class="timer-title">競輪・競艇をやめてから</div>
+            <div class="timer-display">
+                <div class="time-box">
+                    <div class="time-num" id="days">0</div>
+                    <div class="time-label">日</div>
+                </div>
+                <div class="time-box">
+                    <div class="time-num" id="hours">00</div>
+                    <div class="time-label">時間</div>
+                </div>
+                <div class="time-box">
+                    <div class="time-num" id="minutes">00</div>
+                    <div class="time-label">分</div>
+                </div>
+                <div class="time-box">
+                    <div class="time-num" id="seconds">00</div>
+                    <div class="time-label">秒</div>
+                </div>
+            </div>
+            <div class="best-record" id="best-record-display">
+                最高記録: 0日 0時間
+            </div>
+        </section>
+
+        <!-- ボタン操作 -->
+        <section class="controls-section">
+            <button class="btn btn-sos" onclick="triggerSOS()">
+                🚨 今すぐ我慢したい！SOSにゃ
+            </button>
+            <div class="btn-sub-container">
+                <button class="btn btn-secondary" onclick="openDateModal()">
+                    📅 開始日時の調整
+                </button>
+                <button class="btn btn-secondary" onclick="triggerReset()">
+                    🔄 やっちゃった（リセット）
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- 開始日時設定モーダル -->
+    <div class="modal" id="date-modal">
+        <div class="modal-content">
+            <div class="modal-title">開始日時の変更</div>
+            <div class="form-group">
+                <label for="start-date-input">禁ギャンブル開始日時:</label>
+                <input type="datetime-local" id="start-date-input">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn btn-cancel" onclick="closeDateModal()">キャンセル</button>
+                <button class="modal-btn btn-save" onclick="saveStartDate()">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // データ管理
+        let startTime = null;
+        let bestRecordMs = 0;
+
+        // セリフデータ（競輪・競艇をやめてえらい、語尾「にゃ」）
+        const randomPraiseQuotes = [
+            "競輪も競艇も我慢して本当にえらいにゃ！今日も誘惑に勝ててすごいぞにゃ！",
+            "競艇場や競輪場、場外車券売場に近寄らなかったにゃね！誇っていいにゃ！",
+            "今日もパチンコも競輪も競艇もスルーできたにゃ！その調子だにゃ！",
+            "週末の競馬だけ健全に楽しめば十分だにゃ♪競輪・競艇を我慢して本当にえらいにゃ！",
+            "ちょっとでも『行こうかな』って迷ったのに、思いとどまってえらいにゃ！ハグしてあげたいにゃ♪",
+            "競輪競艇をやめた時間は、絶対にあなたを裏切らないにゃ！",
+            "今日も一歩前進だにゃ！グリグリがずっと見守ってるにゃ！",
+            "競輪・競艇に行かないだけで、毎日がこんなに穏やかになるにゃね♪えらいにゃ！",
+            "ギャンブルの誘惑に勝つたびに、あなたの心が強くなってるにゃ！",
+            "グリグリ、あなたの頑張りちゃんと見てるにゃ！今日も100点満点だにゃ！"
+        ];
+
+        const sosQuotes = [
+            "ちょっと待つにゃ！深呼吸するにゃ！今行ったら今までの努力がもったいないにゃ！",
+            "競輪も競艇も、行ったら後悔するって心の中では分かってるはずだにゃ！グリグリと一緒にここで落ち着くにゃ！",
+            "行きたくなったら、まず冷たい水を飲むにゃ！グリグリが応援してるから、今日は踏みとどまるにゃ！",
+            "競輪・競艇の出走表を見るのをやめて、グリグリとお話しするにゃ！行かないでいてくれたら超嬉しいにゃ！",
+            "我慢できた未来のあなたは、絶対に『行かなくてよかった』って笑顔になってるにゃ！頑張るにゃ！"
+        ];
+
+        const milestoneQuotes = {
+            0: "今日からスタートにゃ！競輪・競艇から離れて新しい一歩、応援してるにゃ！",
+            1: "丸1日達成だにゃ！最初の24時間を乗り越えたの、本当にえらいにゃ！",
+            3: "3日達成だにゃ！三日坊主の壁をぶち破ってえらいにゃ！自信持つにゃ！",
+            7: "1週間達成だにゃ！競輪・競艇なしの1週間、すごすぎるにゃ！超えらいにゃ！",
+            14: "2週間達成だにゃ！習慣が変わり始めてるにゃ！グリグリも感動だにゃ！",
+            30: "1ヶ月達成だにゃ！！競輪・競艇をやめて1ヶ月、あなたはもう勝者だにゃ！",
+            50: "50日達成だにゃ！もう完全に競輪競艇のない生活が板についてきたにゃ！",
+            100: "100日達成だにゃ！！！伝説級のすごさにゃ！グリグリの自慢のパートナーだにゃ！"
+        };
+
+        // 称号の判定
+        function getRank(days) {
+            if (days < 1) return "見習い禁ギャンブラーだにゃ！";
+            if (days < 3) return "競輪・競艇を我慢中だにゃ！";
+            if (days < 7) return "三日坊主を超えたツワモノだにゃ！";
+            if (days < 14) return "1週間突破！我慢の天才だにゃ！";
+            if (days < 30) return "鋼の意志を持つパートナーだにゃ！";
+            if (days < 60) return "1ヶ月超え！脱・競輪競艇マスターにゃ！";
+            if (days < 100) return "競輪競艇なんて過去の遺物だにゃ！";
+            return "伝説のグリグリの相棒だにゃ！";
+        }
+
+        // 初期化
+        window.addEventListener('DOMContentLoaded', () => {
+            const storedStart = localStorage.getItem('gamble_ban_start_time');
+            const storedBest = localStorage.getItem('gamble_ban_best_record');
+
+            if (storedStart) {
+                startTime = new Date(storedStart);
+            } else {
+                startTime = new Date();
+                localStorage.setItem('gamble_ban_start_time', startTime.toISOString());
+            }
+
+            if (storedBest) {
+                bestRecordMs = parseInt(storedBest, 10);
+            }
+
+            updateTimer();
+            setInterval(updateTimer, 1000);
+            setRegularSpeech();
+        });
+
+        // タイマー更新
+        function updateTimer() {
+            if (!startTime) return;
+
+            const now = new Date();
+            let diffMs = now - startTime;
+
+            if (diffMs < 0) {
+                diffMs = 0; // 未来の日時が設定された場合
+            }
+
+            // 最高記録の更新
+            if (diffMs > bestRecordMs) {
+                bestRecordMs = diffMs;
+                localStorage.setItem('gamble_ban_best_record', bestRecordMs.toString());
+            }
+
+            const totalSeconds = Math.floor(diffMs / 1000);
+            const days = Math.floor(totalSeconds / (3600 * 24));
+            const hours = Math.floor((totalSeconds % (3600 * 24)) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            document.getElementById('days').textContent = days;
+            document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+
+            // 称号更新
+            document.getElementById('rank-badge').textContent = getRank(days);
+
+            // 最高記録表示
+            const bestDays = Math.floor(bestRecordMs / (1000 * 3600 * 24));
+            const bestHours = Math.floor((bestRecordMs % (1000 * 3600 * 24)) / (1000 * 3600));
+            document.getElementById('best-record-display').textContent = `最高記録: ${bestDays}日 ${bestHours}時間`;
+        }
+
+        // 定期的なセリフ設定（節目チェック）
+        function setRegularSpeech() {
+            if (!startTime) return;
+            const diffMs = new Date() - startTime;
+            const days = Math.floor(diffMs / (1000 * 3600 * 24));
+
+            const bubble = document.getElementById('speech-bubble');
+
+            // 節目セリフの判定
+            if (milestoneQuotes[days]) {
+                bubble.textContent = milestoneQuotes[days];
+                createConfetti();
+            } else {
+                // 通常褒めセリフ
+                bubble.textContent = randomPraiseQuotes[Math.floor(Math.random() * randomPraiseQuotes.length)];
+            }
+        }
+
+        // タップでおしゃべり
+        function triggerTapTalk() {
+            const bubble = document.getElementById('speech-bubble');
+            const quotes = [...randomPraiseQuotes];
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            
+            bubble.textContent = randomQuote;
+
+            // タップアニメーション
+            const imgContainer = document.getElementById('guriguri-tap-area');
+            imgContainer.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                imgContainer.style.transform = '';
+            }, 150);
+        }
+
+        // SOSボタン
+        function triggerSOS() {
+            const bubble = document.getElementById('speech-bubble');
+            const randomSOS = sosQuotes[Math.floor(Math.random() * sosQuotes.length)];
+            bubble.textContent = randomSOS;
+
+            // 視覚的エフェクト
+            bubble.style.borderColor = '#ff4757';
+            bubble.style.background = '#fff2f2';
+            setTimeout(() => {
+                bubble.style.borderColor = 'var(--accent-color)';
+                bubble.style.background = '#fff0f3';
+            }, 3000);
+        }
+
+        // リセット
+        function triggerReset() {
+            const confirmReset = confirm("競輪や競艇、やっちゃったにゃ？\n嘘をつかずにリセットして、またグリグリと一緒に今日から出直すにゃ？");
+            if (confirmReset) {
+                startTime = new Date();
+                localStorage.setItem('gamble_ban_start_time', startTime.toISOString());
+                updateTimer();
+
+                const bubble = document.getElementById('speech-bubble');
+                bubble.textContent = "大丈夫にゃ！失敗は次に活かせばいいにゃ。気を取り直して、今日からまたグリグリと一緒に頑張ろうにゃ！";
+            }
+        }
+
+        // モーダル操作
+        function openDateModal() {
+            const modal = document.getElementById('date-modal');
+            const input = document.getElementById('start-date-input');
+            
+            // 現在の開始日時をローカルタイム文字列に変換してセット
+            if (startTime) {
+                const tzoffset = (new Date()).getTimezoneOffset() * 60000;
+                const localISOTime = (new Date(startTime - tzoffset)).toISOString().slice(0, -1);
+                input.value = localISOTime.substring(0, 16);
+            }
+            modal.style.display = 'flex';
+        }
+
+        function closeDateModal() {
+            document.getElementById('date-modal').style.display = 'none';
+        }
+
+        function saveStartDate() {
+            const input = document.getElementById('start-date-input').value;
+            if (input) {
+                startTime = new Date(input);
+                localStorage.setItem('gamble_ban_start_time', startTime.toISOString());
+                updateTimer();
+                setRegularSpeech();
+                closeDateModal();
+            }
+        }
+
+        // 紙吹雪エフェクト
+        function createConfetti() {
+            const container = document.querySelector('.character-section');
+            const colors = ['#ff6b81', '#f39c12', '#2ed573', '#1e90ff', '#ff4757', '#eccc68'];
+            for (let i = 0; i < 30; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.top = Math.random() * 30 + '%';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = (Math.random() * 6 + 6) + 'px';
+                confetti.style.height = confetti.style.width;
+                confetti.style.animationDuration = (Math.random() * 1.5 + 1.5) + 's';
+                confetti.style.animationDelay = (Math.random() * 0.5) + 's';
+                container.appendChild(confetti);
+
+                setTimeout(() => {
+                    confetti.remove();
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
